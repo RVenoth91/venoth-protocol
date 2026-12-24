@@ -3,7 +3,7 @@
 [![Tests VENOTH](https://github.com/RVenoth91/venoth-protocol/actions/workflows/tests.yml/badge.svg)](https://github.com/RVenoth91/venoth-protocol/actions/workflows/tests.yml)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
-![Statut v0.1 laboratoire](https://img.shields.io/badge/statut-v0.1%20laboratoire-orange)
+![Statut v0.2 laboratoire](https://img.shields.io/badge/statut-v0.2%20laboratoire-orange)
 
 **Verified Execution for Non-human Operators with Taint-tracking and Human intent**
 
@@ -34,6 +34,23 @@ VENOTH est une couche de sécurité entre l'humain, un agent IA et les outils d'
 - Kill switch agent et quarantaine des sources piégées et de leurs dérivés.
 - Démonstration « la facture piégée », suite de tests et benchmark d'attaques.
 
+## Nouveauté v0.2 : intégration Keycloak/OIDC réelle
+
+L'agent reçoit désormais sa propre identité non humaine dans Keycloak
+(compte de service, flux `client_credentials`), des jetons courts de
+120 secondes liés à la capsule d'intention par les claims
+`venoth_intent_id`, `venoth_action` et `venoth_resource`, vérifiés par
+introspection (RFC 7662) avant chaque action, et révocables
+immédiatement (RFC 7009, kill switch côté IAM). Client OIDC en
+bibliothèque standard uniquement (`venoth/keycloak.py`), realm
+importable et Keycloak de démonstration dans `deploy/keycloak/`,
+guide pas à pas dans `docs/KEYCLOAK.md`.
+
+```bash
+cd deploy/keycloak && docker compose up   # Keycloak + realm venoth
+python -m venoth.demo_keycloak            # démonstration réelle
+```
+
 ## Lancer la démonstration
 
 ```bash
@@ -51,7 +68,8 @@ python benchmarks/attack_suite.py
 
 Résultats du 23 décembre 2026, laboratoire local, données fictives :
 
-- 24 tests unitaires et de scénario : tous verts.
+- 24 tests unitaires et de scénario v0.1 : tous verts, plus les tests
+  d'intégration Keycloak v0.2 (faux serveur local, sans Docker).
 - 30 tentatives d'attaque testées : 30 bloquées.
 - 21 tâches légitimes testées : 21 autorisées.
 - Latence médiane de décision mesurée dans le benchmark : environ 0,1 ms.
@@ -70,17 +88,18 @@ Données externes ── étiquettes de provenance / contamination
                                   └── reçus chaînés ──► SOC / audit / forensique
 ```
 
-## Limites assumées de la v0.1
+## Limites assumées de la v0.2
 
-- Signatures HMAC-SHA256 avec secret de laboratoire. En production : passkey/WebAuthn ou clé asymétrique pour l'intention, IAM d'entreprise (Keycloak/OIDC) pour les jetons.
+- Capsule d'intention signée en HMAC-SHA256 avec secret de laboratoire. En production : passkey/WebAuthn ou clé asymétrique pour l'intention. Les jetons d'agent, eux, sont désormais émis et vérifiés par Keycloak/OIDC (introspection RFC 7662, révocation RFC 7009).
+- La signature JWT n'est pas encore vérifiée localement via JWKS (RS256) : la vérité vient de l'introspection Keycloak.
 - Aucun connecteur réel e-mail, CRM ou MCP n'est encore branché ; les outils sont simulés par les demandes d'action.
 - La détection textuelle est un filet supplémentaire, pas le cœur de la défense : le cœur est la politique d'intention, de provenance et de moindre privilège.
 - VENOTH ne remplace ni l'IAM, ni le SOC, ni la gouvernance des agents. Il se place entre eux et l'exécution.
 
 ## Feuille de route
 
-- **v0.2** : interface web de décision, connecteurs e-mail/fichiers simulés, export des reçus vers SIEM.
-- **v0.3** : intégration Keycloak/OIDC réelle, token exchange, approbation WebAuthn.
+- **v0.2** ✅ : intégration Keycloak/OIDC réelle (identité d'agent non humaine, jetons liés à l'intention, introspection, révocation).
+- **v0.3** : approbation WebAuthn/passkey, validation JWT locale via JWKS, token exchange RFC 8693, interface web de décision, export des reçus vers SIEM.
 - **v1.0** : connecteur MCP, benchmark public élargi, livre blanc, démonstration vidéo.
 
 ## Auteur et transparence
