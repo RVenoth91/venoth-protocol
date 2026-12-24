@@ -1,0 +1,22 @@
+# Protocole VENOTH v0.2 — Keycloak de démonstration (mode dev uniquement)
+#
+# Démarrage :
+#   cd deploy/keycloak
+#   docker compose up
+# Puis ouvrir http://localhost:8080 (admin / CHANGE-ME-admin)
+#
+# ATTENTION : mode développement, mots de passe de démonstration.
+# Ne jamais utiliser cette configuration en production.
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: CHANGE-ME-admin
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./realm-venoth.json:/opt/keycloak/data/import/realm-venoth.json:ro
